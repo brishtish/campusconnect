@@ -1,5 +1,4 @@
 import 'package:campus_connect/Auth/Auth_gate.dart';
-import 'package:campus_connect/Teacher/teacher_home_feed.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,33 +18,50 @@ void main() async {
   runApp(const CampusConnectApp());
 }
 
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
+
 class CampusConnectApp extends StatelessWidget {
   const CampusConnectApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Campus Connect',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color.fromARGB(255, 19, 103, 129),
-          brightness: Brightness.light,
-        ),
-        textTheme: GoogleFonts.poppinsTextTheme(),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color.fromARGB(255, 19, 103, 129),
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-      ),
-       //AuthGate handles routing: Login -> Profile Setup -> Role Home
-      home: const AuthGate(),
-      routes: {
-        '/': (context) => const AuthGate()
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeNotifier,
+      builder: (_, currentMode, __) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Campus Connect',
+          themeMode: currentMode,
+          theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color.fromARGB(255, 19, 103, 129),
+              brightness: Brightness.light,
+            ),
+            textTheme: GoogleFonts.poppinsTextTheme(),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color.fromARGB(255, 19, 103, 129),
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+          ),
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color.fromARGB(255, 19, 103, 129),
+              brightness: Brightness.dark,
+            ),
+            textTheme: GoogleFonts.poppinsTextTheme(),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color.fromARGB(255, 19, 103, 129),
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+          ),
+          //AuthGate handles routing: Login -> Profile Setup -> Role Home
+          home: const AuthGate(),
+        );
       },
-      //home: const TeacherHomeFeed()
     );
   }
 }

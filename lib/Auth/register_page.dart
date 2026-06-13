@@ -245,7 +245,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'login_page.dart';
-import 'profile_setup_page.dart';
 import '../widget/input_field.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -299,13 +298,23 @@ class _RegisterPageState extends State<RegisterPage> {
         'is_approved': role == 'student' ? true : false,
       });
 
+      // 3. Sign out immediately so they aren't logged in automatically
+      await _supabase.auth.signOut();
+
       if (!mounted) return;
 
-      // 3. Go to profile setup
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Registration successful! Please log in with your credentials."),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // 4. Go back to Login page
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => ProfileSetupPage(role: role),
+          builder: (_) => const LoginPage(),
         ),
       );
     } on AuthException catch (e) {
@@ -373,32 +382,48 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 12),
 
-                  Row(
+                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      Expanded(
-                        child: RadioListTile(
-                          title: const Text("Student"),
-                          value: "student",
-                          groupValue: role,
-                          onChanged: (v) => setState(() => role = v!),
+                      ChoiceChip(
+                        label: const Text("Student"),
+                        selected: role == "student",
+                        showCheckmark: false,
+                        selectedColor: primaryColor,
+                        labelStyle: TextStyle(
+                          color: role == "student" ? Colors.white : Colors.black,
+                          fontWeight: FontWeight.bold,
                         ),
+                        onSelected: (selected) {
+                          if (selected) setState(() => role = "student");
+                        },
                       ),
-                      Expanded(
-                        child: RadioListTile(
-                          title: const Text("Teacher"),
-                          value: "teacher",
-                          groupValue: role,
-                          onChanged: (v) => setState(() => role = v!),
+                      ChoiceChip(
+                        label: const Text("Teacher"),
+                        selected: role == "teacher",
+                        showCheckmark: false,
+                        selectedColor: primaryColor,
+                        labelStyle: TextStyle(
+                          color: role == "teacher" ? Colors.white : Colors.black,
+                          fontWeight: FontWeight.bold,
                         ),
+                        onSelected: (selected) {
+                          if (selected) setState(() => role = "teacher");
+                        },
                       ),
-                      Expanded(
-                        child: RadioListTile(
-                          title: const Text("Admin"),
-                          value: "admin",
-                          groupValue: role,
-                          onChanged: (v) => setState(() => role = v!),
+                      ChoiceChip(
+                        label: const Text("Admin"),
+                        selected: role == "admin",
+                        showCheckmark: false,
+                        selectedColor: primaryColor,
+                        labelStyle: TextStyle(
+                          color: role == "admin" ? Colors.white : Colors.black,
+                          fontWeight: FontWeight.bold,
                         ),
-                      ),  
+                        onSelected: (selected) {
+                          if (selected) setState(() => role = "admin");
+                        },
+                      ),
                     ],
                   ),
 
@@ -447,12 +472,22 @@ class _RegisterPageState extends State<RegisterPage> {
                       onPressed: _isLoading ? null : register,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       child: _isLoading
                           ? const CircularProgressIndicator(
                               color: Colors.white,
                             )
-                          : const Text("Register"),
+                          : const Text(
+                              "Register",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
                   ),
 

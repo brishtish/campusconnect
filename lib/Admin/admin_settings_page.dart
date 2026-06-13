@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../Auth/login_page.dart';
+import '../main.dart'; // import global themeNotifier
 
 // Admin Settings Page
 // Simple settings for the admin: Dark/Light mode toggle and logout.
@@ -15,7 +16,6 @@ class AdminSettingsPage extends StatefulWidget {
 
 class _AdminSettingsPageState extends State<AdminSettingsPage> {
   final _supabase = Supabase.instance.client;
-  bool _isDarkMode = false;
 
   Future<void> _logout() async {
     final user = _supabase.auth.currentUser;
@@ -42,9 +42,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: isDark ? Colors.grey[900] : Colors.grey[50],
       appBar: AppBar(
         title: Text(
           'Admin Settings',
@@ -82,29 +83,35 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[600],
+                color: isDark ? Colors.grey[400] : Colors.grey[600],
                 letterSpacing: 1.2,
               ),
             ),
           ),
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: SwitchListTile(
-              secondary: Icon(
-                _isDarkMode ? Icons.dark_mode : Icons.light_mode,
-                color: primaryColor,
-              ),
-              title: const Text('Dark Mode'),
-              subtitle: Text(_isDarkMode ? 'Dark theme is on' : 'Light theme is on'),
-              value: _isDarkMode,
-              activeColor: primaryColor,
-              onChanged: (value) {
-                setState(() => _isDarkMode = value);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(value ? 'Dark mode enabled' : 'Light mode enabled'),
-                    duration: const Duration(seconds: 1),
+            child: ValueListenableBuilder<ThemeMode>(
+              valueListenable: themeNotifier,
+              builder: (context, currentMode, _) {
+                final isDarkMode = currentMode == ThemeMode.dark;
+                return SwitchListTile(
+                  secondary: Icon(
+                    isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                    color: primaryColor,
                   ),
+                  title: const Text('Dark Mode'),
+                  subtitle: Text(isDarkMode ? 'Dark theme is on' : 'Light theme is on'),
+                  value: isDarkMode,
+                  activeColor: primaryColor,
+                  onChanged: (value) {
+                    themeNotifier.value = value ? ThemeMode.dark : ThemeMode.light;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(value ? 'Dark mode enabled' : 'Light mode enabled'),
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                  },
                 );
               },
             ),

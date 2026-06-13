@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../main.dart'; // import global themeNotifier
 import '../Auth/login_page.dart';
-
-// Student Settings Page
-// Allows students to toggle Dark/Light mode and mute notifications.
-// All preferences are saved to the 'students' table in Supabase.
 
 class StudentSettingsPage extends StatefulWidget {
   const StudentSettingsPage({super.key});
@@ -18,10 +15,8 @@ class _StudentSettingsPageState extends State<StudentSettingsPage> {
   final _supabase = Supabase.instance.client;
   bool _isLoading = true;
 
-  // Settings state
-  bool _isDarkMode = false;
-  bool _mutePostNotifications = false;
-  bool _muteGeneralNotifications = false;
+  bool _mutePosts = false;
+  bool _muteGeneral = false;
 
   @override
   void initState() {
@@ -29,21 +24,20 @@ class _StudentSettingsPageState extends State<StudentSettingsPage> {
     _loadSettings();
   }
 
-  // Load current settings from the students table
   Future<void> _loadSettings() async {
     final user = _supabase.auth.currentUser;
     if (user == null) return;
 
     try {
-      final data = await _supabase
+      final student = await _supabase
           .from('students')
           .select('mute_post_notifications, mute_general_notifications')
           .eq('id', user.id)
           .single();
 
       setState(() {
-        _mutePostNotifications = data['mute_post_notifications'] ?? false;
-        _muteGeneralNotifications = data['mute_general_notifications'] ?? false;
+        _mutePosts = student['mute_post_notifications'] ?? false;
+        _muteGeneral = student['mute_general_notifications'] ?? false;
         _isLoading = false;
       });
     } catch (e) {
@@ -51,43 +45,121 @@ class _StudentSettingsPageState extends State<StudentSettingsPage> {
     }
   }
 
-  // Save a specific setting to Supabase
-  Future<void> _updateSetting(String field, bool value) async {
+  Future<void> _updateNotificationSettings(String column, bool value) async {
     final user = _supabase.auth.currentUser;
     if (user == null) return;
 
     try {
-      await _supabase
-          .from('students')
-          .update({field: value})
-          .eq('id', user.id);
-
-      // Log the settings change
+      await _supabase.from('students').update({column: value}).eq('id', user.id);
       await _supabase.from('activity_logs').insert({
         'user_id': user.id,
         'email': user.email,
-        'action': 'Settings updated: $field = $value',
+        'action': 'Updated notification setting: $column to $value',
       });
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update setting: $e')),
-        );
-      }
-    }
+    } catch (_) {}
   }
 
-  // Logout function
+  Future<void> _changePassword() async {
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Change Password', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: newPasswordController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'New Password'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: confirmPasswordController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Confirm New Password'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newPass = newPasswordController.text.trim();
+                final confPass = confirmPasswordController.text.trim();
+
+                if (newPass.isEmpty || confPass.isEmpty) return;
+
+                if (newPass.length < 6) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Password must be at least 6 characters long!'), backgroundColor: Colors.red),
+                  );
+                  return;
+                }
+
+                if (newPass != confPass) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Passwords do not match!'), backgroundColor: Colors.red),
+                  );
+                  return;
+                }
+
+                Navigator.pop(context);
+                setState(() => _isLoading = true);
+
+                try {
+                  // Update password in Supabase Auth
+                  await _supabase.auth.updateUser(UserAttributes(password: newPass));
+
+                  // Log activity
+                  await _supabase.from('activity_logs').insert({
+                    'user_id': _supabase.auth.currentUser!.id,
+                    'email': _supabase.auth.currentUser!.email!,
+                    'action': 'Changed account password',
+                  });
+
+                  setState(() => _isLoading = false);
+
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Password changed successfully!'), backgroundColor: Colors.green),
+                    );
+                  }
+                } catch (e) {
+                  setState(() => _isLoading = false);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Failed to update password: $e'), backgroundColor: Colors.red),
+                    );
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color.fromARGB(255, 19, 103, 129)),
+              child: const Text('Update Password', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _logout() async {
     final user = _supabase.auth.currentUser;
-
-    // Log the logout action before signing out
     if (user != null) {
-      await _supabase.from('activity_logs').insert({
-        'user_id': user.id,
-        'email': user.email,
-        'action': 'Student logged out',
-      });
+      try {
+        await _supabase.from('activity_logs').insert({
+          'user_id': user.id,
+          'email': user.email,
+          'action': 'Logged out from application',
+        });
+      } catch (_) {}
     }
 
     await _supabase.auth.signOut();
@@ -104,143 +176,172 @@ class _StudentSettingsPageState extends State<StudentSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final userEmail = _supabase.auth.currentUser?.email ?? 'student@campus.com';
 
     if (_isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
+      backgroundColor: isDark ? Colors.grey[900] : const Color(0xFFF5F7FB),
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: Text(
-          'Settings',
-          style: GoogleFonts.concertOne(color: Colors.white),
+          "Settings",
+          style: GoogleFonts.poppins(
+            color: isDark ? Colors.white : Colors.black,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        backgroundColor: primaryColor,
-        iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          // --- Appearance Section ---
-          _buildSectionHeader('Appearance'),
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: SwitchListTile(
-              secondary: Icon(
-                _isDarkMode ? Icons.dark_mode : Icons.light_mode,
-                color: primaryColor,
-              ),
-              title: const Text('Dark Mode'),
-              subtitle: Text(_isDarkMode ? 'Dark theme is on' : 'Light theme is on'),
-              value: _isDarkMode,
-              activeColor: primaryColor,
-              onChanged: (value) {
-                setState(() => _isDarkMode = value);
-                // Note: Full dark mode requires a ThemeMode provider (e.g., Provider/Riverpod).
-                // This toggle saves preference and can be wired up later.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(value ? 'Dark mode enabled' : 'Light mode enabled'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-              },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Account Information Section
+            Text(
+              "Account Information",
+              style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: primaryColor),
             ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // --- Notifications Section ---
-          _buildSectionHeader('Notifications'),
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: Icon(Icons.notifications_off_outlined, color: primaryColor),
-                  title: const Text('Mute Post Notifications'),
-                  subtitle: const Text('Stop alerts for new task posts'),
-                  value: _mutePostNotifications,
-                  activeColor: primaryColor,
-                  onChanged: (value) {
-                    setState(() => _mutePostNotifications = value);
-                    _updateSetting('mute_post_notifications', value);
-                  },
+            const SizedBox(height: 8),
+            Card(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text("Email Address", style: GoogleFonts.poppins(color: Colors.grey, fontSize: 12)),
+                        Text(userEmail, style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14)),
+                      ],
+                    ),
+                    const Divider(height: 25),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text("Password", style: GoogleFonts.poppins(color: Colors.grey, fontSize: 12)),
+                        Text("••••••••", style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14)),
+                      ],
+                    ),
+                    const SizedBox(height: 15),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _changePassword,
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          side: BorderSide(color: primaryColor),
+                        ),
+                        icon: Icon(Icons.lock_outline, color: primaryColor, size: 16),
+                        label: Text("Change Password", style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                SwitchListTile(
-                  secondary: Icon(Icons.volume_off_outlined, color: primaryColor),
-                  title: const Text('Mute General Notifications'),
-                  subtitle: const Text('Stop all general alerts'),
-                  value: _muteGeneralNotifications,
-                  activeColor: primaryColor,
-                  onChanged: (value) {
-                    setState(() => _muteGeneralNotifications = value);
-                    _updateSetting('mute_general_notifications', value);
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // --- Account Section ---
-          _buildSectionHeader('Account'),
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: ListTile(
-              leading: const Icon(Icons.logout, color: Colors.redAccent),
-              title: const Text(
-                'Logout',
-                style: TextStyle(color: Colors.redAccent),
               ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () => _showLogoutDialog(),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+            const SizedBox(height: 25),
 
-  // Reusable section header
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.grey,
-          letterSpacing: 1.2,
+            // Preferences Section
+            Text(
+              "Application Preferences",
+              style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: primaryColor),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.dark_mode_outlined, color: primaryColor),
+                            const SizedBox(width: 12),
+                            Text("Dark Theme", style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                        Switch(
+                          value: themeNotifier.value == ThemeMode.dark,
+                          onChanged: (val) {
+                            setState(() {
+                              themeNotifier.value = val ? ThemeMode.dark : ThemeMode.light;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.notifications_paused_outlined, color: primaryColor),
+                            const SizedBox(width: 12),
+                            Text("Mute Task Post Alerts", style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                        Switch(
+                          value: _mutePosts,
+                          onChanged: (val) {
+                            setState(() => _mutePosts = val);
+                            _updateNotificationSettings('mute_post_notifications', val);
+                          },
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.volume_off_outlined, color: primaryColor),
+                            const SizedBox(width: 12),
+                            Text("Mute General Alerts", style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                        Switch(
+                          value: _muteGeneral,
+                          onChanged: (val) {
+                            setState(() => _muteGeneral = val);
+                            _updateNotificationSettings('mute_general_notifications', val);
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 35),
+
+            // Logout Button
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton.icon(
+                onPressed: _logout,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red[600],
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                icon: const Icon(Icons.logout, color: Colors.white),
+                label: const Text("Log Out", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-
-  // Logout confirmation dialog
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to log out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _logout();
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: const Text('Logout', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
     );
   }

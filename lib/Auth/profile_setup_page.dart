@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widget/input_field.dart';
+import 'Auth_gate.dart';
 
 // This page runs after a new user registers.
 // It collects role-specific info and saves it to the 'students' or 'teachers' table.
@@ -311,7 +312,7 @@ class WaitingApprovalPage extends StatelessWidget {
     if (context.mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const _LoginRedirect()),
+        MaterialPageRoute(builder: (context) => const AuthGate()),
         (route) => false,
       );
     }
@@ -359,27 +360,3 @@ class WaitingApprovalPage extends StatelessWidget {
   }
 }
 
-// Internal redirect helper — avoids circular import with login_page
-class _LoginRedirect extends StatefulWidget {
-  const _LoginRedirect();
-  @override
-  State<_LoginRedirect> createState() => _LoginRedirectState();
-}
-
-class _LoginRedirectState extends State<_LoginRedirect> {
-  @override
-  void initState() {
-    super.initState();
-    // AuthGate in main.dart will detect the signed-out state and show LoginPage
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Navigator.pushNamedAndRemoveUntil(context, '/', (r) => false);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
-    );
-  }
-}
