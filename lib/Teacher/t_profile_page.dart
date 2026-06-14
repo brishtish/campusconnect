@@ -83,6 +83,7 @@ class _TProfilePageState extends State<TProfilePage> {
     final FilePickerResult? result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['jpg', 'jpeg', 'png'],
+      withData: true,
     );
 
     if (!mounted) return;

@@ -2,6 +2,7 @@ import 'package:campus_connect/Teacher/t_home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 't_task_details_page.dart'; // import details page
 
 // Teacher Home Feed
 // This is the first page a teacher lands on after logging in.
@@ -68,20 +69,22 @@ class _TeacherHomeFeedState extends State<TeacherHomeFeed> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final name = _teacherData?['name'] ?? 'Teacher';
+    final avatarUrl = _teacherData?['avatar'] ?? '';
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: isDark ? Colors.grey[900] : Colors.grey[50],
       body: CustomScrollView(
         slivers: [
           // --- Top App Bar (Collapsible) ---
           SliverAppBar(
-            expandedHeight: 180,
+            expandedHeight: 210,
             floating: false,
             pinned: true,
             backgroundColor: primaryColor,
@@ -104,6 +107,15 @@ class _TeacherHomeFeedState extends State<TeacherHomeFeed> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor: Colors.white24,
+                          backgroundImage: avatarUrl.startsWith('http') ? NetworkImage(avatarUrl) : null,
+                          child: avatarUrl.startsWith('http')
+                              ? null
+                              : const Icon(Icons.person, size: 20, color: Colors.white),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
                           'Hello, ${name.split(' ').first}! 👋',
                           style: GoogleFonts.concertOne(
@@ -247,49 +259,60 @@ class _TeacherHomeFeedState extends State<TeacherHomeFeed> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: primaryColor,
-                              child: Text(
-                                (task['teacher_avatar'] ?? 'T'),
-                                style: const TextStyle(color: Colors.white),
-                              ),
-                            ),
-                            title: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    task['title'] ?? 'Untitled',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => TeacherTaskDetailsPage(task: task),
                                 ),
-                                if (isUrgent)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red[100],
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'URGENT',
-                                      style: TextStyle(
-                                        color: Colors.red,
-                                        fontSize: 10,
+                              ).then((_) => _loadData());
+                            },
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: primaryColor,
+                                child: Text(
+                                  (task['teacher_avatar'] ?? 'T'),
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              ),
+                              title: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      task['title'] ?? 'Untitled',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                              ],
-                            ),
-                            subtitle: Text(
-                              'By ${task['teacher_name'] ?? '—'} · Due: ${task['deadline'] ?? '—'}',
-                              style: const TextStyle(fontSize: 12),
+                                  if (isUrgent)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red[100],
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'URGENT',
+                                        style: TextStyle(
+                                          color: Colors.red,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              subtitle: Text(
+                                'By ${task['teacher_name'] ?? '—'} · Posted: ${_formatDate(task['created_at'])} · Due: ${task['deadline'] ?? '—'}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
                             ),
                           ),
                         );
@@ -333,5 +356,15 @@ class _TeacherHomeFeedState extends State<TeacherHomeFeed> {
         ),
       ],
     );
+  }
+
+  String _formatDate(String? dateString) {
+    if (dateString == null || dateString.isEmpty) return '—';
+    try {
+      final dt = DateTime.parse(dateString).toLocal();
+      return "${dt.day}/${dt.month}/${dt.year}";
+    } catch (_) {
+      return '—';
+    }
   }
 }

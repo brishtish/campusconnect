@@ -335,6 +335,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -347,12 +348,12 @@ class _RegisterPageState extends State<RegisterPage> {
             width: 320,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? Colors.grey[850] : Colors.white,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
                   blurRadius: 20,
-                  color: Colors.black.withOpacity(0.1),
+                  color: isDark ? Colors.black.withOpacity(0.3) : Colors.black.withOpacity(0.1),
                 )
               ],
             ),
@@ -391,7 +392,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         showCheckmark: false,
                         selectedColor: primaryColor,
                         labelStyle: TextStyle(
-                          color: role == "student" ? Colors.white : Colors.black,
+                          color: role == "student" ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
                           fontWeight: FontWeight.bold,
                         ),
                         onSelected: (selected) {
@@ -404,7 +405,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         showCheckmark: false,
                         selectedColor: primaryColor,
                         labelStyle: TextStyle(
-                          color: role == "teacher" ? Colors.white : Colors.black,
+                          color: role == "teacher" ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
                           fontWeight: FontWeight.bold,
                         ),
                         onSelected: (selected) {
@@ -417,7 +418,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         showCheckmark: false,
                         selectedColor: primaryColor,
                         labelStyle: TextStyle(
-                          color: role == "admin" ? Colors.white : Colors.black,
+                          color: role == "admin" ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
                           fontWeight: FontWeight.bold,
                         ),
                         onSelected: (selected) {

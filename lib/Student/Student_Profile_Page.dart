@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io' as io;
+import 'student_settings_page.dart';
 
 class StudentProfilePage extends StatefulWidget {
   const StudentProfilePage({super.key});
@@ -81,6 +82,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     final FilePickerResult? result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['jpg', 'jpeg', 'png'],
+      withData: true,
     );
 
     if (!mounted) return;
@@ -151,6 +153,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     final FilePickerResult? result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+      withData: true,
     );
 
     if (!mounted) return;
@@ -347,6 +350,19 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.settings, color: isDark ? Colors.white : Colors.black),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const StudentSettingsPage(),
+                ),
+              ).then((_) => _loadProfile());
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

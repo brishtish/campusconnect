@@ -188,6 +188,7 @@ class _StudentSettingsPageState extends State<StudentSettingsPage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        foregroundColor: isDark ? Colors.white : Colors.black,
         title: Text(
           "Settings",
           style: GoogleFonts.poppins(

@@ -14,6 +14,7 @@ class _HomePageState extends State<HomePage> {
   final _supabase = Supabase.instance.client;
   bool _isLoading = true;
   String _studentName = 'Student';
+  String _avatarUrl = '';
   bool _isAvailable = true;
   bool _inCampus = true;
   List<String> _flaggedTasks = [];
@@ -74,6 +75,7 @@ class _HomePageState extends State<HomePage> {
 
       setState(() {
         _studentName = profile['name'] ?? 'Student';
+        _avatarUrl = student['avatar'] ?? '';
         _isAvailable = student['is_available'] ?? true;
         _inCampus = student['in_campus'] ?? true;
         _flaggedTasks = flagged;
@@ -283,10 +285,19 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 70,
+        toolbarHeight: 110,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: primaryColor,
+              backgroundImage: _avatarUrl.startsWith('http') ? NetworkImage(_avatarUrl) : null,
+              child: _avatarUrl.startsWith('http')
+                  ? null
+                  : const Icon(Icons.person, size: 20, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
             Text(
               "Hello, ${_studentName.split(' ').first}! 👋",
               style: GoogleFonts.concertOne(

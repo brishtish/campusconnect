@@ -29,8 +29,8 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
     setState(() => _isLoading = true);
 
     try {
-      // 1. Fetch applications with student academic profile and main user profile
-      var query = _supabase.from('applications').select('*, students(*), tasks(*)');
+      // 1. Fetch applications and tasks first
+      var query = _supabase.from('applications').select('*, tasks(*)');
 
       if (widget.taskId != null) {
         query = query.eq('task_id', widget.taskId!);
@@ -49,10 +49,36 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
       }
 
       final appsRes = await query.order('created_at', ascending: false);
-      final list = List<Map<String, dynamic>>.from(appsRes);
+      final appsList = List<Map<String, dynamic>>.from(appsRes);
+
+      if (appsList.isEmpty) {
+        setState(() {
+          _applicantsList = [];
+          _isLoading = false;
+        });
+        return;
+      }
+
+      // 2. Fetch corresponding student details
+      final studentIds = appsList.map((app) => app['student_id'].toString()).toSet().toList();
+      final studentsRes = await _supabase.from('students').select('*').inFilter('id', studentIds);
+      final studentsList = List<Map<String, dynamic>>.from(studentsRes);
+
+      // Create a map of student_id -> student details
+      final studentMap = {for (var s in studentsList) s['id'].toString(): s};
+
+      // 3. Merge applications and students in Dart
+      final mergedList = appsList.map((app) {
+        final studentId = app['student_id'].toString();
+        final student = studentMap[studentId];
+        return {
+          ...app,
+          'students': student ?? {}, // Nest student details under 'students' key
+        };
+      }).toList();
 
       setState(() {
-        _applicantsList = list;
+        _applicantsList = mergedList;
         _isLoading = false;
       });
     } catch (e) {

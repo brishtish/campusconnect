@@ -7,6 +7,7 @@ import 'manage_tasks_page.dart';
 import 't_notifications.dart';
 import 't_profile_page.dart';
 import 'students_profile_page.dart'; // To view student profiles
+import 't_task_details_page.dart'; // import details page
 
 class THomePage extends StatefulWidget {
   const THomePage({super.key});
@@ -430,68 +431,79 @@ class _THomePageState extends State<THomePage> {
                           margin: const EdgeInsets.only(bottom: 14),
                           elevation: 1.5,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        task['title'] ?? 'Untitled Task',
-                                        style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: isOpen ? Colors.green.withOpacity(0.12) : Colors.red.withOpacity(0.12),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        task['status'] ?? 'Open',
-                                        style: GoogleFonts.poppins(color: isOpen ? Colors.green : Colors.red, fontWeight: FontWeight.w600, fontSize: 11),
-                                      ),
-                                    ),
-                                  ],
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => TeacherTaskDetailsPage(task: task),
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  "$appCount applicant(s) for this task",
-                                  style: TextStyle(
-                                    color: appCount > 0 ? primaryColor : Colors.grey[600],
-                                    fontWeight: appCount > 0 ? FontWeight.bold : FontWeight.normal,
-                                    fontSize: 12.5,
+                              ).then((_) => _loadDashboardData());
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          task['title'] ?? 'Untitled Task',
+                                          style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isOpen ? Colors.green.withOpacity(0.12) : Colors.red.withOpacity(0.12),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          task['status'] ?? 'Open',
+                                          style: GoogleFonts.poppins(color: isOpen ? Colors.green : Colors.red, fontWeight: FontWeight.w600, fontSize: 11),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text("Deadline: ${task['deadline']}", style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-                                    ElevatedButton.icon(
-                                      onPressed: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(builder: (context) => ApplicantsPage(taskId: tId)),
-                                        ).then((_) => _loadDashboardData());
-                                      },
-                                      icon: const Icon(Icons.people, size: 14, color: Colors.white),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: primaryColor,
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                      ),
-                                      label: const Text(
-                                        "Applicants",
-                                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                                      ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    "$appCount applicant(s) for this task",
+                                    style: TextStyle(
+                                      color: appCount > 0 ? primaryColor : Colors.grey[600],
+                                      fontWeight: appCount > 0 ? FontWeight.bold : FontWeight.normal,
+                                      fontSize: 12.5,
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text("Posted: ${_formatDate(task['created_at'])} · Deadline: ${task['deadline']}", style: TextStyle(color: Colors.grey[500], fontSize: 11)),
+                                      ElevatedButton.icon(
+                                        onPressed: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(builder: (context) => ApplicantsPage(taskId: tId)),
+                                          ).then((_) => _loadDashboardData());
+                                        },
+                                        icon: const Icon(Icons.people, size: 14, color: Colors.white),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: primaryColor,
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                        ),
+                                        label: const Text(
+                                          "Applicants",
+                                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -503,5 +515,15 @@ class _THomePageState extends State<THomePage> {
         ),
       ),
     );
+  }
+
+  String _formatDate(String? dateString) {
+    if (dateString == null || dateString.isEmpty) return '—';
+    try {
+      final dt = DateTime.parse(dateString).toLocal();
+      return "${dt.day}/${dt.month}/${dt.year}";
+    } catch (_) {
+      return '—';
+    }
   }
 }

@@ -124,6 +124,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -144,18 +145,18 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 6),
               Text(
                 'Smart Campus Collaboration Platform',
-                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                style: TextStyle(color: isDark ? Colors.grey[400] : Colors.grey[600], fontSize: 12),
               ),
               const SizedBox(height: 30),
               Container(
                 width: 320,
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? Colors.grey[850] : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: isDark ? Colors.black.withOpacity(0.3) : Colors.black.withOpacity(0.08),
                       blurRadius: 20,
                       offset: const Offset(0, 6),
                     ),
