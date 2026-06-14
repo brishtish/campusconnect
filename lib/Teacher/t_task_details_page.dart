@@ -79,6 +79,7 @@ class _TeacherTaskDetailsPageState extends State<TeacherTaskDetailsPage> {
     if (_taskData == null) return;
     final bool isOpen = _taskData!['status'] == 'Open';
     final newStatus = isOpen ? 'Closed' : 'Open';
+    final primaryColor = const Color.fromARGB(255, 19, 103, 129);
 
     setState(() => _isLoading = true);
 
@@ -94,11 +95,43 @@ class _TeacherTaskDetailsPageState extends State<TeacherTaskDetailsPage> {
         'action': 'Toggled task status: "${_taskData!['title']}" to $newStatus',
       });
 
-      _loadTaskDetails();
+      await _loadTaskDetails();
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Task status changed to: $newStatus'), backgroundColor: Colors.green),
         );
+      }
+
+      if (isOpen && mounted) {
+        final bool? rateConfirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Text('Rate Student?', style: TextStyle(fontWeight: FontWeight.bold)),
+            content: const Text('Would you like to rate the student?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Not Now', style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
+                child: const Text('Yes', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        );
+
+        if (rateConfirm == true && mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ApplicantsPage(taskId: _taskData!['id'].toString(), initialTab: 1),
+            ),
+          ).then((_) => _loadTaskDetails());
+        }
       }
     } catch (e) {
       setState(() => _isLoading = false);

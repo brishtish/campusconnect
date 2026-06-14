@@ -74,6 +74,33 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     }
   }
 
+  Future<void> _uploadFileWithFallback(String filePath, PlatformFile file, {required bool isBinary}) async {
+    try {
+      if (isBinary) {
+        await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
+      } else {
+        final ioFile = io.File(file.path!);
+        await _supabase.storage.from('profiles').upload(filePath, ioFile);
+      }
+    } on StorageException catch (se) {
+      if (se.message.contains('Bucket not found') || se.statusCode == '404' || se.message.contains('not found')) {
+        try {
+          await _supabase.storage.createBucket('profiles', const BucketOptions(public: true));
+          if (isBinary) {
+            await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
+          } else {
+            final ioFile = io.File(file.path!);
+            await _supabase.storage.from('profiles').upload(filePath, ioFile);
+          }
+        } catch (_) {
+          rethrow;
+        }
+      } else {
+        rethrow;
+      }
+    }
+  }
+
   Future<void> _pickAndUploadImage() async {
     final user = _supabase.auth.currentUser;
     if (user == null) return;
@@ -108,13 +135,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       final fileName = 'avatar_${user.id}_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final filePath = 'avatars/$fileName';
 
-      if (kIsWeb) {
-        await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
-      } else {
-        // Mobile/Desktop
-        final ioFile = io.File(file.path!);
-        await _supabase.storage.from('profiles').upload(filePath, ioFile);
-      }
+      final isBinary = kIsWeb;
+      await _uploadFileWithFallback(filePath, file, isBinary: isBinary);
 
       final publicUrl = _supabase.storage.from('profiles').getPublicUrl(filePath);
 
@@ -179,13 +201,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       final fileName = 'cv_${user.id}_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final filePath = 'cvs/$fileName';
 
-      if (kIsWeb) {
-        await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
-      } else {
-        // Mobile/Desktop
-        final ioFile = io.File(file.path!);
-        await _supabase.storage.from('profiles').upload(filePath, ioFile);
-      }
+      final isBinary = kIsWeb;
+      await _uploadFileWithFallback(filePath, file, isBinary: isBinary);
 
       final publicUrl = _supabase.storage.from('profiles').getPublicUrl(filePath);
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'taskdetails_page.dart';
+import '../deadline_checker.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -43,6 +44,9 @@ class _HomePageState extends State<HomePage> {
     if (user == null) return;
 
     try {
+      // Run background check for deadline reminders
+      await DeadlineChecker.checkAndTriggerNotifications(_supabase, user.id, false);
+
       // 1. Get profile name
       final profile = await _supabase
           .from('profiles')

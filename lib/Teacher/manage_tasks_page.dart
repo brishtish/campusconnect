@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'applicants_page.dart';
 import 'create_task_page.dart';
+import 't_task_details_page.dart';
 
 class ManageTasksPage extends StatefulWidget {
   const ManageTasksPage({super.key});
@@ -73,6 +74,7 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
   Future<void> _toggleTaskStatus(Map<String, dynamic> task) async {
     final bool isOpen = task['status'] == 'Open';
     final newStatus = isOpen ? 'Closed' : 'Open';
+    final primaryColor = const Color.fromARGB(255, 19, 103, 129);
 
     try {
       await _supabase
@@ -91,6 +93,37 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Task status changed to: $newStatus'), backgroundColor: Colors.green),
         );
+      }
+
+      if (isOpen && mounted) {
+        final bool? rateConfirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Text('Rate Student?', style: TextStyle(fontWeight: FontWeight.bold)),
+            content: const Text('Would you like to rate the student?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Not Now', style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
+                child: const Text('Yes', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        );
+
+        if (rateConfirm == true && mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ApplicantsPage(taskId: task['id'].toString(), initialTab: 1),
+            ),
+          ).then((_) => _loadTasks());
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -209,48 +242,63 @@ class _ManageTasksPageState extends State<ManageTasksPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Title & Status
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  task['title'] ?? 'Untitled Task',
-                                  style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18),
+                          InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => TeacherTaskDetailsPage(task: task),
                                 ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: isOpen ? Colors.green.withOpacity(0.12) : Colors.red.withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(12),
+                              ).then((_) => _loadTasks());
+                            },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Title & Status
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        task['title'] ?? 'Untitled Task',
+                                        style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: isOpen ? Colors.green.withOpacity(0.12) : Colors.red.withOpacity(0.12),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        task['status'] ?? 'Open',
+                                        style: GoogleFonts.poppins(color: isOpen ? Colors.green : Colors.red, fontWeight: FontWeight.w600, fontSize: 11),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  task['status'] ?? 'Open',
-                                  style: GoogleFonts.poppins(color: isOpen ? Colors.green : Colors.red, fontWeight: FontWeight.w600, fontSize: 11),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
+                                const SizedBox(height: 6),
 
-                          // Metadata
-                          Text(
-                            "Posted on: ${_formatDateTime(task['created_at'])}",
-                            style: TextStyle(color: Colors.grey[500], fontSize: 10.5, fontStyle: FontStyle.italic),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            "Deadline: ${task['deadline']}",
-                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            "$appCount applicant(s) applying",
-                            style: TextStyle(
-                              color: appCount > 0 ? primaryColor : Colors.grey[600],
-                              fontWeight: appCount > 0 ? FontWeight.bold : FontWeight.normal,
-                              fontSize: 12.5,
+                                // Metadata
+                                Text(
+                                  "Posted on: ${_formatDateTime(task['created_at'])}",
+                                  style: TextStyle(color: Colors.grey[500], fontSize: 10.5, fontStyle: FontStyle.italic),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "Deadline: ${task['deadline']}",
+                                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "$appCount applicant(s) applying",
+                                  style: TextStyle(
+                                    color: appCount > 0 ? primaryColor : Colors.grey[600],
+                                    fontWeight: appCount > 0 ? FontWeight.bold : FontWeight.normal,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const Divider(height: 25),

@@ -18,6 +18,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   final TextEditingController _descriptionController = TextEditingController();
 
   DateTime? _selectedDate;
+  TimeOfDay? _selectedTime;
   bool _isUrgent = false;
   String _selectedReminder = '1h';
 
@@ -53,10 +54,51 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         }
       }
 
-      // Handle deadline parsing if format allows
-      try {
-        _selectedDate = DateTime.tryParse(widget.task!['deadline'] ?? '');
-      } catch (_) {}
+      // Handle deadline parsing
+      final String deadlineStr = widget.task!['deadline'] ?? '';
+      if (deadlineStr.isNotEmpty) {
+        try {
+          String datePart = deadlineStr;
+          String? timePart;
+          if (deadlineStr.contains(' at ')) {
+            final parts = deadlineStr.split(' at ');
+            datePart = parts[0];
+            timePart = parts[1];
+          }
+
+          final dateParts = datePart.split(' ');
+          if (dateParts.length == 3) {
+            final day = int.tryParse(dateParts[0]);
+            final monthName = dateParts[1];
+            final year = int.tryParse(dateParts[2]);
+            final month = _getMonthNumberFromName(monthName);
+            if (day != null && month != null && year != null) {
+              _selectedDate = DateTime(year, month, day);
+            }
+          }
+
+          if (timePart != null) {
+            final timeParts = timePart.split(' ');
+            if (timeParts.length == 2) {
+              final timeStr = timeParts[0];
+              final ampm = timeParts[1];
+              final hm = timeStr.split(':');
+              if (hm.length == 2) {
+                int? hour = int.tryParse(hm[0]);
+                final minute = int.tryParse(hm[1]);
+                if (hour != null && minute != null) {
+                  if (ampm.toUpperCase() == 'PM' && hour < 12) {
+                    hour += 12;
+                  } else if (ampm.toUpperCase() == 'AM' && hour == 12) {
+                    hour = 0;
+                  }
+                  _selectedTime = TimeOfDay(hour: hour, minute: minute);
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
     }
   }
 
@@ -80,6 +122,25 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         _selectedDate = pickedDate;
       });
     }
+  }
+
+  Future<void> _pickTime() async {
+    TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? TimeOfDay.now(),
+    );
+
+    if (pickedTime != null) {
+      setState(() {
+        _selectedTime = pickedTime;
+      });
+    }
+  }
+
+  void _clearTime() {
+    setState(() {
+      _selectedTime = null;
+    });
   }
 
   void _showAddCustomSkillDialog() {
@@ -147,7 +208,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     setState(() => _isLoading = true);
 
     try {
-      final formattedDeadline = "${_selectedDate!.day} ${_getMonthName(_selectedDate!.month)} ${_selectedDate!.year}";
+      final dateStr = "${_selectedDate!.day} ${_getMonthName(_selectedDate!.month)} ${_selectedDate!.year}";
+      final timeStr = _selectedTime != null ? " at ${_selectedTime!.format(context)}" : "";
+      final formattedDeadline = "$dateStr$timeStr";
 
       // 1. Get teacher profile details
       final profile = await _supabase
@@ -221,6 +284,12 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   String _getMonthName(int month) {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return months[month - 1];
+  }
+
+  int? _getMonthNumberFromName(String name) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final idx = months.indexWhere((m) => name.toLowerCase().startsWith(m.toLowerCase()));
+    return idx != -1 ? idx + 1 : null;
   }
 
   @override
@@ -360,18 +429,52 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       // DEADLINE
                       Text("Deadline", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: primaryColor)),
                       const SizedBox(height: 8),
-                      ListTile(
-                        tileColor: isDark ? Colors.grey[850] : Colors.grey[100],
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        leading: Icon(Icons.calendar_month, color: primaryColor),
-                        title: Text(
-                          _selectedDate == null
-                              ? "Select Application Deadline"
-                              : "${_selectedDate!.day} ${_getMonthName(_selectedDate!.month)} ${_selectedDate!.year}",
-                          style: TextStyle(fontWeight: _selectedDate == null ? FontWeight.normal : FontWeight.bold),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _pickDate,
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: ListTile(
+                              tileColor: isDark ? Colors.grey[850] : Colors.grey[100],
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              leading: Icon(Icons.calendar_month, color: primaryColor, size: 20),
+                              title: Text(
+                                _selectedDate == null
+                                    ? "Select Date"
+                                    : "${_selectedDate!.day} ${_getMonthName(_selectedDate!.month)} ${_selectedDate!.year}",
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: _selectedDate == null ? FontWeight.normal : FontWeight.bold,
+                                ),
+                              ),
+                              onTap: _pickDate,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: ListTile(
+                              tileColor: isDark ? Colors.grey[850] : Colors.grey[100],
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              leading: Icon(Icons.access_time, color: primaryColor, size: 20),
+                              title: Text(
+                                _selectedTime == null ? "Any Time" : _selectedTime!.format(context),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: _selectedTime == null ? FontWeight.normal : FontWeight.bold,
+                                ),
+                              ),
+                              trailing: _selectedTime != null
+                                  ? IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      icon: const Icon(Icons.clear, size: 16, color: Colors.grey),
+                                      onPressed: _clearTime,
+                                    )
+                                  : null,
+                              onTap: _pickTime,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 30),
 

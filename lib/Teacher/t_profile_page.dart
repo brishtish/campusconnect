@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io' as io; // import for io.File
 import 't_settings.dart';
+import 't_task_details_page.dart';
 
 class TProfilePage extends StatefulWidget {
   const TProfilePage({super.key});
@@ -76,6 +77,33 @@ class _TProfilePageState extends State<TProfilePage> {
     }
   }
 
+  Future<void> _uploadFileWithFallback(String filePath, PlatformFile file, {required bool isBinary}) async {
+    try {
+      if (isBinary) {
+        await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
+      } else {
+        final ioFile = io.File(file.path!);
+        await _supabase.storage.from('profiles').upload(filePath, ioFile);
+      }
+    } on StorageException catch (se) {
+      if (se.message.contains('Bucket not found') || se.statusCode == '404' || se.message.contains('not found')) {
+        try {
+          await _supabase.storage.createBucket('profiles', const BucketOptions(public: true));
+          if (isBinary) {
+            await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
+          } else {
+            final ioFile = io.File(file.path!);
+            await _supabase.storage.from('profiles').upload(filePath, ioFile);
+          }
+        } catch (_) {
+          rethrow;
+        }
+      } else {
+        rethrow;
+      }
+    }
+  }
+
   Future<void> _pickAndUploadImage() async {
     final user = _supabase.auth.currentUser;
     if (user == null) return;
@@ -108,12 +136,8 @@ class _TProfilePageState extends State<TProfilePage> {
       final fileName = 'avatar_t_${user.id}_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final filePath = 'avatars/$fileName';
 
-      if (kIsWeb) {
-        await _supabase.storage.from('profiles').uploadBinary(filePath, file.bytes!);
-      } else {
-        final ioFile = io.File(file.path!);
-        await _supabase.storage.from('profiles').upload(filePath, ioFile);
-      }
+      final isBinary = kIsWeb;
+      await _uploadFileWithFallback(filePath, file, isBinary: isBinary);
 
       final publicUrl = _supabase.storage.from('profiles').getPublicUrl(filePath);
 
@@ -409,6 +433,14 @@ class _TProfilePageState extends State<TProfilePage> {
                                 final isOpen = task['status'] == 'Open';
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => TeacherTaskDetailsPage(task: task),
+                                      ),
+                                    ).then((_) => _loadProfile());
+                                  },
                                   leading: CircleAvatar(
                                     backgroundColor: primaryColor.withOpacity(0.08),
                                     child: Icon(Icons.task, color: primaryColor),

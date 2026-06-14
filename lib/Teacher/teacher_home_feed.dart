@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 't_task_details_page.dart'; // import details page
+import '../deadline_checker.dart';
 
 // Teacher Home Feed
 // This is the first page a teacher lands on after logging in.
@@ -34,6 +35,9 @@ class _TeacherHomeFeedState extends State<TeacherHomeFeed> {
     if (user == null) return;
 
     try {
+      // Run background check for past deadlines
+      await DeadlineChecker.checkAndTriggerNotifications(_supabase, user.id, true);
+
       // Load teacher profile
       final teacher = await _supabase
           .from('teachers')

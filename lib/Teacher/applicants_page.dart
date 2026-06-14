@@ -5,7 +5,8 @@ import 'students_profile_page.dart';
 
 class ApplicantsPage extends StatefulWidget {
   final String? taskId; // Optional: filter by specific task
-  const ApplicantsPage({super.key, this.taskId});
+  final int initialTab;
+  const ApplicantsPage({super.key, this.taskId, this.initialTab = 0});
 
   @override
   State<ApplicantsPage> createState() => _ApplicantsPageState();
@@ -95,67 +96,33 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
     final user = _supabase.auth.currentUser;
     if (user == null) return;
 
-    double selectedRating = 5.0;
-
-    // Show rating picker dialog before accepting
     final bool? confirm = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Text('Accept & Rate Student', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Assign a task completion rating for ${app['students']['name']}:'),
-                  const SizedBox(height: 15),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(5, (index) {
-                      final starVal = index + 1.0;
-                      return IconButton(
-                        icon: Icon(
-                          selectedRating >= starVal ? Icons.star : Icons.star_border,
-                          color: Colors.amber,
-                          size: 32,
-                        ),
-                        onPressed: () {
-                          setDialogState(() {
-                            selectedRating = starVal;
-                          });
-                        },
-                      );
-                    }),
-                  ),
-                  Text('${selectedRating.toStringAsFixed(1)} / 5.0', style: const TextStyle(fontWeight: FontWeight.bold)),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                  child: const Text('Accept', style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Accept Applicant', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        content: Text('Are you sure you want to accept ${app['students']['name']} for this task?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+            child: const Text('Accept', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
     );
 
     if (confirm == true) {
       setState(() => _isLoading = true);
       try {
-        // 1. Update application status and rating
+        // 1. Update application status and set rating to null
         await _supabase.from('applications').update({
           'status': 'Accepted',
-          'rating': selectedRating,
+          'rating': null,
         }).eq('id', app['id']);
 
         // 2. Insert notification for student
@@ -163,7 +130,7 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
         await _supabase.from('notifications').insert({
           'user_id': app['student_id'],
           'title': 'Application Accepted 🎉',
-          'description': 'Your application for "$taskTitle" was accepted! Rating given: $selectedRating',
+          'description': 'Your application for "$taskTitle" was accepted!',
           'type': 'success',
           'task_id': app['task_id'].toString(),
         });
@@ -172,7 +139,7 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
         await _supabase.from('activity_logs').insert({
           'user_id': user.id,
           'email': user.email,
-          'action': 'Accepted applicant student ID ${app['student_id']} for task ID ${app['task_id']} with rating $selectedRating',
+          'action': 'Accepted applicant student ID ${app['student_id']} for task ID ${app['task_id']}',
         });
 
         _loadApplicants();
@@ -253,6 +220,129 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
     }
   }
 
+  Future<void> _rateStudent(Map<String, dynamic> app) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+
+    double selectedRating = 5.0;
+
+    // Show rating picker dialog
+    final bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Text('Rate Student', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Assign a rating for ${app['students']['name']}:'),
+                  const SizedBox(height: 15),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (index) {
+                      final starVal = index + 1.0;
+                      return IconButton(
+                        icon: Icon(
+                          selectedRating >= starVal ? Icons.star : Icons.star_border,
+                          color: Colors.amber,
+                          size: 32,
+                        ),
+                        onPressed: () {
+                          setDialogState(() {
+                            selectedRating = starVal;
+                          });
+                        },
+                      );
+                    }),
+                  ),
+                  Text('${selectedRating.toStringAsFixed(1)} / 5.0', style: const TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color.fromARGB(255, 19, 103, 129)),
+                  child: const Text('Submit', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (confirm == true) {
+      setState(() => _isLoading = true);
+      try {
+        final studentId = app['student_id'].toString();
+
+        // 1. Update application rating in Supabase
+        await _supabase.from('applications').update({
+          'rating': selectedRating,
+        }).eq('id', app['id']);
+
+        // 2. Fetch all student's accepted application ratings to calculate new average
+        final ratingRes = await _supabase
+            .from('applications')
+            .select('rating')
+            .eq('student_id', studentId)
+            .eq('status', 'Accepted')
+            .not('rating', 'is', null);
+
+        double total = 0;
+        final ratingsList = ratingRes as List;
+        for (var r in ratingsList) {
+          if (r['rating'] != null) {
+            total += (r['rating'] as num).toDouble();
+          }
+        }
+        double avgRating = ratingsList.isNotEmpty ? (total / ratingsList.length) : 5.0;
+
+        // 3. Update students table (rating and reviews_count)
+        await _supabase.from('students').update({
+          'rating': avgRating,
+          'reviews_count': ratingsList.length,
+        }).eq('id', studentId);
+
+        // 4. Send notification to student
+        final taskTitle = app['tasks']['title'] ?? 'your task';
+        await _supabase.from('notifications').insert({
+          'user_id': studentId,
+          'title': 'New Rating Received ⭐',
+          'description': 'You received a rating of $selectedRating for "$taskTitle"!',
+          'type': 'success',
+          'task_id': app['task_id'].toString(),
+        });
+
+        // 5. Log activity
+        await _supabase.from('activity_logs').insert({
+          'user_id': user.id,
+          'email': user.email,
+          'action': 'Rated student ID $studentId for task ID ${app['task_id']} with $selectedRating',
+        });
+
+        _loadApplicants();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Rating submitted successfully!'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        setState(() => _isLoading = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to submit rating: $e')));
+        }
+      }
+    }
+  }
+
   void _showPreview(Map<String, dynamic> app) {
     final student = app['students'];
     final sSkills = List<String>.from(student['skills'] ?? []);
@@ -307,6 +397,215 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
     ).then((_) => _loadApplicants());
   }
 
+  Widget _buildApplicantsList(List<Map<String, dynamic>> list, bool isAcceptedTab, BuildContext context) {
+    final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (list.isEmpty) {
+      return ListView(
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 80, horizontal: 20),
+              child: Text(
+                isAcceptedTab
+                    ? "No accepted students found."
+                    : "No student applications found for this task.",
+                style: GoogleFonts.poppins(color: Colors.grey),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: list.length,
+      itemBuilder: (context, index) {
+        final app = list[index];
+        final student = app['students'];
+        final task = app['tasks'];
+
+        final String name = student['name'] ?? 'Student';
+        final String dept = student['department'] ?? 'CS';
+        final String taskTitle = task['title'] ?? 'Task';
+        final String status = app['status'];
+
+        final bool isPending = status == 'Pending';
+        final bool isAvailable = student['is_available'] ?? true;
+        final bool inCampus = student['in_campus'] ?? true;
+
+        final List<String> skills = List<String>.from(student['skills'] ?? []).take(3).toList();
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: 16),
+          elevation: 1.5,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 17)),
+                        Text("Dept: $dept • Applied for: $taskTitle", style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: status == 'Accepted'
+                            ? Colors.green.withOpacity(0.12)
+                            : (status == 'Rejected' ? Colors.red.withOpacity(0.12) : Colors.orange.withOpacity(0.12)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        status,
+                        style: GoogleFonts.poppins(
+                          color: status == 'Accepted' ? Colors.green : (status == 'Rejected' ? Colors.red : Colors.orange),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                // Toggles & status
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isAvailable ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        isAvailable ? "Available" : "Busy",
+                        style: TextStyle(color: isAvailable ? Colors.green : Colors.red, fontWeight: FontWeight.bold, fontSize: 11),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(Icons.school, size: 14, color: inCampus ? Colors.blue : Colors.orange),
+                    const SizedBox(width: 4),
+                    Text(inCampus ? "In Campus" : "Out of Campus", style: const TextStyle(fontSize: 11.5)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Skills preview chips
+                if (skills.isNotEmpty) ...[
+                  Wrap(
+                    spacing: 6,
+                    children: skills.map((s) => Chip(
+                      label: Text(s, style: const TextStyle(fontSize: 11)),
+                      visualDensity: VisualDensity.compact,
+                    )).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                // Action buttons based on tab
+                if (isAcceptedTab) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _openFullProfile(app),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: primaryColor),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: Text("Profile", style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _rateStudent(app),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: const Text("Rate", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  // Row 1 ACTIONS: Preview & Profile
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _showPreview(app),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: primaryColor),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: Text("Preview", style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _openFullProfile(app),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: const Text("Profile", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Row 2 ACTIONS: Accept & Decline (Only visible if Pending)
+                  if (isPending) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => _acceptApplicant(app),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: const Text("Accept", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => _rejectApplicant(app),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red[600],
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: const Text("Decline", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
@@ -316,186 +615,40 @@ class _ApplicantsPageState extends State<ApplicantsPage> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    return Scaffold(
-      backgroundColor: isDark ? Colors.grey[900] : const Color(0xFFF5F7FB),
-      appBar: AppBar(
-        title: Text(
-          "Applicants Queue",
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+    final acceptedList = _applicantsList.where((app) => app['status'] == 'Accepted').toList();
+
+    return DefaultTabController(
+      length: 2,
+      initialIndex: widget.initialTab,
+      child: Scaffold(
+        backgroundColor: isDark ? Colors.grey[900] : const Color(0xFFF5F7FB),
+        appBar: AppBar(
+          title: Text(
+            "Applicants Queue",
+            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+          ),
+          bottom: const TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
+            tabs: [
+              Tab(text: "All Applicants"),
+              Tab(text: "Accepted Applicants"),
+            ],
+          ),
         ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadApplicants,
-        child: _applicantsList.isEmpty
-            ? ListView(
-                children: [
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 80, horizontal: 20),
-                      child: Text(
-                        "No student applications found for this task.",
-                        style: GoogleFonts.poppins(color: Colors.grey),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _applicantsList.length,
-                itemBuilder: (context, index) {
-                  final app = _applicantsList[index];
-                  final student = app['students'];
-                  final task = app['tasks'];
-
-                  final String name = student['name'] ?? 'Student';
-                  final String dept = student['department'] ?? 'CS';
-                  final String taskTitle = task['title'] ?? 'Task';
-                  final String status = app['status'];
-
-                  final bool isPending = status == 'Pending';
-                  final bool isAvailable = student['is_available'] ?? true;
-                  final bool inCampus = student['in_campus'] ?? true;
-
-                  final List<String> skills = List<String>.from(student['skills'] ?? []).take(3).toList();
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    elevation: 1.5,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(name, style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 17)),
-                                  Text("Dept: $dept • Applied for: $taskTitle", style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                                ],
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: status == 'Accepted'
-                                      ? Colors.green.withOpacity(0.12)
-                                      : (status == 'Rejected' ? Colors.red.withOpacity(0.12) : Colors.orange.withOpacity(0.12)),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  status,
-                                  style: GoogleFonts.poppins(
-                                    color: status == 'Accepted' ? Colors.green : (status == 'Rejected' ? Colors.red : Colors.orange),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Toggles & status
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: isAvailable ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  isAvailable ? "Available" : "Busy",
-                                  style: TextStyle(color: isAvailable ? Colors.green : Colors.red, fontWeight: FontWeight.bold, fontSize: 11),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(Icons.school, size: 14, color: inCampus ? Colors.blue : Colors.orange),
-                              const SizedBox(width: 4),
-                              Text(inCampus ? "In Campus" : "Out of Campus", style: const TextStyle(fontSize: 11.5)),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Skills preview chips
-                          if (skills.isNotEmpty) ...[
-                            Wrap(
-                              spacing: 6,
-                              children: skills.map((s) => Chip(
-                                label: Text(s, style: const TextStyle(fontSize: 11)),
-                                visualDensity: VisualDensity.compact,
-                              )).toList(),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-
-                          // Row 1 ACTIONS: Preview & Profile
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () => _showPreview(app),
-                                  style: OutlinedButton.styleFrom(
-                                    side: BorderSide(color: primaryColor),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  ),
-                                  child: Text("Preview", style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: () => _openFullProfile(app),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColor,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  ),
-                                  child: const Text("Profile", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          // Row 2 ACTIONS: Accept & Decline (Only visible if Pending)
-                          if (isPending) ...[
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: () => _acceptApplicant(app),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.green,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    ),
-                                    child: const Text("Accept", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: () => _rejectApplicant(app),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.red[600],
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    ),
-                                    child: const Text("Decline", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+        body: TabBarView(
+          children: [
+            RefreshIndicator(
+              onRefresh: _loadApplicants,
+              child: _buildApplicantsList(_applicantsList, false, context),
+            ),
+            RefreshIndicator(
+              onRefresh: _loadApplicants,
+              child: _buildApplicantsList(acceptedList, true, context),
+            ),
+          ],
+        ),
       ),
     );
   }
