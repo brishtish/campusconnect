@@ -1,4 +1,5 @@
 import 'package:campus_connect/Auth/Auth_gate.dart';
+import 'package:campus_connect/welcome_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -59,9 +60,11 @@ class CampusConnectApp extends StatelessWidget {
             ),
           ),
           //AuthGate handles routing: Login -> Profile Setup -> Role Home
-          home: const AuthGate(),
+          //home: const AuthGate(),
+          home: const WelcomePage()
         );
       },
     );
   }
 }
+
