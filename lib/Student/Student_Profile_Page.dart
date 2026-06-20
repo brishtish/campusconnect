@@ -584,12 +584,11 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                     const SizedBox(height: 15),
                     Row(
                       children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
+                        Expanded(                          child: ElevatedButton.icon(
                             onPressed: _pickAndUploadCV,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey[200],
-                              foregroundColor: Colors.black87,
+                              backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+                              foregroundColor: isDark ? Colors.white70 : Colors.black87,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             icon: const Icon(Icons.upload_file),

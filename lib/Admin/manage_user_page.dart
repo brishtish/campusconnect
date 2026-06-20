@@ -147,9 +147,9 @@ class _ManageUserPageState extends State<ManageUserPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: Text(
           'Manage Users',
@@ -170,7 +170,7 @@ class _ManageUserPageState extends State<ManageUserPage> {
               children: [
                 // Search bar
                 Container(
-                  color: primaryColor.withOpacity(0.05),
+                  color: isDark ? Colors.black26 : primaryColor.withOpacity(0.05),
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: TextField(
                     controller: _searchController,
@@ -178,7 +178,7 @@ class _ManageUserPageState extends State<ManageUserPage> {
                       hintText: 'Search by name, email, or role...',
                       prefixIcon: const Icon(Icons.search),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: isDark ? Colors.grey[850] : Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,

@@ -157,7 +157,6 @@ class _TeacherApprovePageState extends State<TeacherApprovePage> {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: Text(
           'Approve Teachers',

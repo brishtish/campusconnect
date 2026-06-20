@@ -39,7 +39,7 @@ class CampusConnectApp extends StatelessWidget {
               seedColor: const Color.fromARGB(255, 19, 103, 129),
               brightness: Brightness.light,
             ),
-            textTheme: GoogleFonts.poppinsTextTheme(),
+            textTheme: GoogleFonts.poppinsTextTheme(ThemeData.light().textTheme),
             appBarTheme: const AppBarTheme(
               backgroundColor: Color.fromARGB(255, 19, 103, 129),
               foregroundColor: Colors.white,
@@ -52,7 +52,7 @@ class CampusConnectApp extends StatelessWidget {
               seedColor: const Color.fromARGB(255, 19, 103, 129),
               brightness: Brightness.dark,
             ),
-            textTheme: GoogleFonts.poppinsTextTheme(),
+            textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
             appBarTheme: const AppBarTheme(
               backgroundColor: Color.fromARGB(255, 19, 103, 129),
               foregroundColor: Colors.white,

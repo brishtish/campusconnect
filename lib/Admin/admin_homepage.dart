@@ -16,6 +16,7 @@ class AdminHomePage extends StatefulWidget {
 class _AdminHomePageState extends State<AdminHomePage> {
   final _supabase = Supabase.instance.client;
   bool _isLoading = true;
+  String _adminName = 'Admin';
 
   int _totalStudents = 0;
   int _approvedTeachers = 0;
@@ -30,6 +31,19 @@ class _AdminHomePageState extends State<AdminHomePage> {
 
   Future<void> _loadMetrics() async {
     try {
+      final user = _supabase.auth.currentUser;
+      String name = 'Admin';
+      if (user != null) {
+        final profileData = await _supabase
+            .from('profiles')
+            .select('name')
+            .eq('id', user.id)
+            .single();
+        if (profileData['name'] != null) {
+          name = profileData['name'];
+        }
+      }
+
       // Count students
       final students = await _supabase.from('students').select('id');
       // Count approved teachers (is_approved = true)
@@ -55,6 +69,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
         _approvedTeachers = (approvedTeachers as List).length;
         _pendingTeachers = (pendingTeachers as List).length;
         _openTasks = (tasks as List).length;
+        _adminName = name;
         _isLoading = false;
       });
     } catch (e) {
@@ -67,7 +82,6 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final primaryColor = const Color.fromARGB(255, 19, 103, 129);
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: Text(
           'Admin Overview',
@@ -96,7 +110,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Welcome, Admin 🛡️',
+                          'Welcome, $_adminName 🛡️',
                           style: GoogleFonts.concertOne(
                             fontSize: 22,
                             color: Colors.white,

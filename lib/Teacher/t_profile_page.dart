@@ -172,10 +172,13 @@ class _TProfilePageState extends State<TProfilePage> {
     final user = _supabase.auth.currentUser;
     if (user == null || _teacherData == null) return;
 
+    final userEmail = user.email ?? 'teacher@university.edu';
     final nameController = TextEditingController(text: _teacherData!['name']);
     final designationController = TextEditingController(text: _teacherData!['designation']);
     final deptController = TextEditingController(text: _teacherData!['department']);
     final officeRoomController = TextEditingController(text: _teacherData!['office_room']);
+    final emailController = TextEditingController(text: _teacherData!['contact_email'] ?? userEmail);
+    final phoneController = TextEditingController(text: _teacherData!['contact_number'] ?? '');
 
     showDialog(
       context: context,
@@ -194,6 +197,10 @@ class _TProfilePageState extends State<TProfilePage> {
               TextField(controller: deptController, decoration: const InputDecoration(labelText: 'Department')),
               const SizedBox(height: 8),
               TextField(controller: officeRoomController, decoration: const InputDecoration(labelText: 'Office Room')),
+              const SizedBox(height: 8),
+              TextField(controller: emailController, decoration: const InputDecoration(labelText: 'Contact Email'), keyboardType: TextInputType.emailAddress),
+              const SizedBox(height: 8),
+              TextField(controller: phoneController, decoration: const InputDecoration(labelText: 'Contact Number'), keyboardType: TextInputType.phone),
             ],
           ),
           actions: [
@@ -207,6 +214,8 @@ class _TProfilePageState extends State<TProfilePage> {
                 final newDesig = designationController.text.trim();
                 final newDept = deptController.text.trim();
                 final newRoom = officeRoomController.text.trim();
+                final newEmail = emailController.text.trim();
+                final newPhone = phoneController.text.trim();
 
                 if (newName.isEmpty) return;
 
@@ -217,13 +226,35 @@ class _TProfilePageState extends State<TProfilePage> {
                   // Update profiles table
                   await _supabase.from('profiles').update({'name': newName}).eq('id', user.id);
 
-                  // Update teachers table
-                  await _supabase.from('teachers').update({
-                    'name': newName,
-                    'designation': newDesig,
-                    'department': newDept,
-                    'office_room': newRoom,
-                  }).eq('id', user.id);
+                  // Update teachers table with fallback for missing Supabase columns
+                  try {
+                    await _supabase.from('teachers').update({
+                      'name': newName,
+                      'designation': newDesig,
+                      'department': newDept,
+                      'office_room': newRoom,
+                      'contact_email': newEmail,
+                      'contact_number': newPhone,
+                    }).eq('id', user.id);
+                  } catch (supabaseError) {
+                    // Fallback to update without contact fields
+                    await _supabase.from('teachers').update({
+                      'name': newName,
+                      'designation': newDesig,
+                      'department': newDept,
+                      'office_room': newRoom,
+                    }).eq('id', user.id);
+
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Contact details not saved. Please run SQL migration in Supabase.'),
+                          backgroundColor: Colors.orange,
+                          duration: Duration(seconds: 6),
+                        ),
+                      );
+                    }
+                  }
 
                   // Log activity
                   await _supabase.from('activity_logs').insert({
@@ -264,6 +295,8 @@ class _TProfilePageState extends State<TProfilePage> {
     final String department = _teacherData?['department'] ?? 'CS';
     final String officeRoom = _teacherData?['office_room'] ?? '';
     final String avatarUrl = _teacherData?['avatar'] ?? '';
+    final String contactEmail = _teacherData?['contact_email'] ?? userEmail;
+    final String contactNumber = _teacherData?['contact_number'] ?? '';
 
     return Scaffold(
       backgroundColor: isDark ? Colors.grey[900] : const Color(0xFFF5F7FB),
@@ -401,6 +434,10 @@ class _TProfilePageState extends State<TProfilePage> {
                       _buildInfoRow("Department", department),
                       const Divider(height: 20),
                       _buildInfoRow("Office Room", officeRoom.isNotEmpty ? officeRoom : "N/A"),
+                      const Divider(height: 20),
+                      _buildInfoRow("Contact Email", contactEmail),
+                      const Divider(height: 20),
+                      _buildInfoRow("Contact Number", contactNumber.isNotEmpty ? contactNumber : "Not provided"),
                     ],
                   ),
                 ),

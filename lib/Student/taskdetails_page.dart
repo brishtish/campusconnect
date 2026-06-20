@@ -350,6 +350,28 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                                     fontSize: 11,
                                   ),
                                 ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.email, size: 12, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _teacherData?['contact_email'] ?? 'No contact email provided',
+                                      style: GoogleFonts.poppins(color: Colors.grey, fontSize: 11),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.phone, size: 12, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _teacherData?['contact_number'] ?? 'No contact number provided',
+                                      style: GoogleFonts.poppins(color: Colors.grey, fontSize: 11),
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
                           ),
