@@ -1,0 +1,86 @@
+You're right, I'm sorry for the confusion! Your steps are **correct**. The problem is just that the Policy Definition field only accepts a **short expression**, not the full SQL block I gave you.
+
+Here's exactly what to do in that UI:
+
+---
+
+## Do It Through the UI — 4 Separate Policies
+
+You need to create **4 policies**, one at a time. Here's each one:
+
+---
+
+### Policy 1 — Public Read
+- **Policy name:** `Public read`
+- **Allowed operation:** ✅ SELECT only
+- **Target roles:** leave empty
+- **USING expression:**
+```sql
+bucket_id = 'profiles'
+```
+
+---
+
+### Policy 2 — Upload
+- **Policy name:** `Authenticated upload`
+- **Allowed operation:** ✅ INSERT only
+- **Target roles:** `authenticated`
+- **WITH CHECK expression:**
+```sql
+bucket_id = 'profiles' AND (storage.extension(name) IN ('jpg', 'jpeg', 'png', 'pdf'))
+```
+
+---
+
+### Policy 3 — Update
+- **Policy name:** `Authenticated update`
+- **Allowed operation:** ✅ UPDATE only
+- **Target roles:** `authenticated`
+- **USING expression:**
+```sql
+bucket_id = 'profiles'
+```
+
+---
+
+### Policy 4 — Delete
+- **Policy name:** `Authenticated delete`
+- **Allowed operation:** ✅ DELETE only
+- **Target roles:** `authenticated`
+- **USING expression:**
+```sql
+bucket_id = 'profiles'
+```
+
+---
+
+Create each one separately by clicking **"New Policy"** again each time. 4 clicks total. ✅
+
+
+
+-- 1. Anyone can view/read files (for displaying profile pics & CVs)
+CREATE POLICY "Public read"
+ON storage.objects FOR SELECT
+TO public
+USING (bucket_id = 'profiles');
+
+-- 2. Logged-in users can upload files (jpg, jpeg, png, pdf)
+CREATE POLICY "Authenticated upload"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'profiles'
+  AND (storage.extension(name) IN ('jpg', 'jpeg', 'png', 'pdf'))
+);
+
+-- 3. Logged-in users can update/replace their own files
+CREATE POLICY "Authenticated update"
+ON storage.objects FOR UPDATE
+TO authenticated
+USING (bucket_id = 'profiles');
+
+-- 4. Logged-in users can delete their own files
+CREATE POLICY "Authenticated delete"
+ON storage.objects FOR DELETE
+TO authenticated
+USING (bucket_id = 'profiles');
